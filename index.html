@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>PurpleStock</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --p1:#6D28D9;
+  --p2:#8B5CF6;
+  --bg:#F6F5FF;
+  --card:#FFFFFF;
+  --text:#1F2937;
+  --muted:#6B7280;
+  --line:#EDE9FE;
+  --ok:#22C55E;
+  --low:#EF4444;
+}
+
+*{box-sizing:border-box;font-family:'Inter',sans-serif}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+}
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:white;
+  padding:28px 20px 32px;
+  border-bottom-left-radius:32px;
+  border-bottom-right-radius:32px;
+}
+
+header h1{
+  margin:0;
+  font-size:22px;
+}
+
+header p{
+  margin:6px 0 0;
+  font-size:14px;
+  opacity:.9;
+}
+
+/* CONTAINER */
+.container{
+  padding:20px;
+  max-width:480px;
+  margin:auto;
+}
+
+/* GLASS CARD */
+.card{
+  background:var(--card);
+  border-radius:22px;
+  padding:18px;
+  margin-bottom:18px;
+  box-shadow:0 20px 40px rgba(0,0,0,.08);
+}
+
+/* DASHBOARD */
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:-24px;
+}
+
+.kpi{
+  background:rgba(255,255,255,.95);
+  border-radius:18px;
+  padding:14px;
+  text-align:center;
+  backdrop-filter:blur(6px);
+}
+
+.kpi span{
+  font-size:11px;
+  color:var(--muted);
+}
+
+.kpi strong{
+  display:block;
+  font-size:20px;
+  margin-top:6px;
+}
+
+/* TITLES */
+.section{
+  margin-top:26px;
+}
+
+.section h2{
+  font-size:16px;
+  margin:0 0 10px;
+}
+
+/* FORM */
+input,select{
+  width:100%;
+  padding:14px;
+  border-radius:16px;
+  border:1px solid var(--line);
+  margin-bottom:10px;
+  font-size:14px;
+}
+
+.magic-btn{
+  width:100%;
+  padding:16px;
+  border-radius:18px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:white;
+  border:none;
+  font-weight:600;
+  font-size:15px;
+  box-shadow:0 12px 30px rgba(109,40,217,.45);
+  transition:.2s;
+}
+
+.magic-btn:active{
+  transform:scale(.96);
+  box-shadow:0 6px 18px rgba(109,40,217,.4);
+}
+
+/* PRODUCT LIST */
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+.item{
+  background:linear-gradient(180deg,#fff,#faf9ff);
+  border-radius:20px;
+  padding:16px;
+  border:1px solid var(--line);
+}
+
+.item h4{
+  margin:0 0 4px;
+}
+
+.badge{
+  display:inline-block;
+  padding:6px 14px;
+  border-radius:999px;
+  font-size:12px;
+  color:white;
+  margin-top:8px;
+}
+
+.ok{background:var(--ok)}
+.low{background:var(--low)}
+
+.actions{
+  display:flex;
+  gap:10px;
+  margin-top:14px;
+}
+
+.actions button{
+  flex:1;
+  padding:12px;
+  border-radius:14px;
+  border:none;
+  font-weight:600;
+}
+
+.in{
+  background:#EDE9FE;
+  color:var(--p1);
+}
+
+.out{
+  background:#FEE2E2;
+  color:var(--low);
+}
+
+/* HISTORY */
+.history{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.history-item{
+  padding-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+
+small{color:var(--muted)}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🟣 PurpleStock</h1>
+  <p>Estoque simples. Controle elegante.</p>
+</header>
+
+<div class="container">
+
+  <!-- KPIS -->
+  <div class="kpis">
+    <div class="kpi"><span>Produtos</span><strong id="totalProdutos">0</strong></div>
+    <div class="kpi"><span>Estoque</span><strong id="totalEstoque">0</strong></div>
+    <div class="kpi"><span>Baixo</span><strong id="estoqueBaixo">0</strong></div>
+  </div>
+
+  <div class="card">
+    <canvas id="graficoCategorias"></canvas>
+  </div>
+
+  <!-- ADD PRODUCT -->
+  <div class="section">
+    <h2>Novo produto</h2>
+    <div class="card">
+      <input id="nome" placeholder="Nome do produto">
+      <input id="categoria" placeholder="Categoria">
+      <input id="quantidade" type="number" placeholder="Quantidade inicial">
+      <input id="minimo" type="number" placeholder="Estoque mínimo">
+      <button class="magic-btn" onclick="addProduto()">Salvar produto</button>
+    </div>
+  </div>
+
+  <select id="filtroCategoria" onchange="renderProdutos()">
+    <option value="">Todas categorias</option>
+  </select>
+
+  <!-- PRODUCTS -->
+  <div class="section">
+    <h2>Estoque</h2>
+    <div class="list" id="listaProdutos"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="section">
+    <h2>Histórico</h2>
+    <div class="card">
+      <input type="date" id="dataInicio">
+      <input type="date" id="dataFim">
+      <button class="magic-btn" onclick="renderHistorico()">Filtrar</button>
+      <div class="history" id="historico"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let produtos=JSON.parse(localStorage.getItem('produtos'))||[];
+let historico=JSON.parse(localStorage.getItem('historico'))||[];
+
+function salvar(){
+  localStorage.setItem('produtos',JSON.stringify(produtos));
+  localStorage.setItem('historico',JSON.stringify(historico));
+  renderTudo();
+}
+
+function addProduto(){
+  produtos.push({nome:nome.value,categoria:categoria.value,quantidade:+quantidade.value,minimo:+minimo.value});
+  historico.push({data:new Date(),produto:nome.value,tipo:'Entrada',qtd:+quantidade.value});
+  salvar();
+}
+
+function movimentar(i,t){
+  let q=+prompt("Quantidade:");
+  if(!q)return;
+  produtos[i].quantidade+=t==='Entrada'?q:-q;
+  historico.push({data:new Date(),produto:produtos[i].nome,tipo:t,qtd:q});
+  salvar();
+}
+
+function renderProdutos(){
+  listaProdutos.innerHTML='';
+  filtroCategoria.innerHTML='<option value="">Todas categorias</option>';
+  [...new Set(produtos.map(p=>p.categoria))].forEach(c=>filtroCategoria.innerHTML+=`<option>${c}</option>`);
+
+  produtos.filter(p=>!filtroCategoria.value||p.categoria===filtroCategoria.value)
+  .forEach((p,i)=>{
+    listaProdutos.innerHTML+=`
+      <div class="item">
+        <h4>${p.nome}</h4>
+        <small>${p.categoria}</small><br>
+        <span class="badge ${p.quantidade<=p.minimo?'low':'ok'}">
+          ${p.quantidade<=p.minimo?'Estoque baixo':'OK'}
+        </span>
+        <div class="actions">
+          <button class="in" onclick="movimentar(${i},'Entrada')">Entrada</button>
+          <button class="out" onclick="movimentar(${i},'Saída')">Saída</button>
+        </div>
+      </div>`;
+  });
+}
+
+function renderHistorico(){
+  historicoEl.innerHTML='';
+  let ini=new Date(dataInicio.value||'1900-01-01');
+  let fim=new Date(dataFim.value||'2999-12-31');
+  historico.filter(h=>new Date(h.data)>=ini&&new Date(h.data)<=fim)
+  .forEach(h=>{
+    historicoEl.innerHTML+=`
+      <div class="history-item">
+        <strong>${h.produto}</strong><br>
+        <small>${h.tipo} • ${h.qtd} • ${new Date(h.data).toLocaleString()}</small>
+      </div>`;
+  });
+}
+
+function renderDashboard(){
+  totalProdutos.innerText=produtos.length;
+  totalEstoque.innerText=produtos.reduce((a,b)=>a+b.quantidade,0);
+  estoqueBaixo.innerText=produtos.filter(p=>p.quantidade<=p.minimo).length;
+
+  new Chart(graficoCategorias,{
+    type:'doughnut',
+    data:{
+      labels:[...new Set(produtos.map(p=>p.categoria))],
+      datasets:[{data:produtos.map(p=>p.quantidade),
+        backgroundColor:['#6D28D9','#8B5CF6','#C4B5FD','#DDD6FE']}]
+    },
+    options:{plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+function renderTudo(){
+  renderProdutos();
+  renderHistorico();
+  renderDashboard();
+}
+
+renderTudo();
+</script>
+
+</body>
+</html>
